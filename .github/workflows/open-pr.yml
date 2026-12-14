@@ -1,0 +1,29 @@
+name: open-pr
+on:
+  workflow_dispatch:
+    inputs:
+      draft:
+        type: boolean
+        default: false
+      branch:
+        type: string
+permissions:
+  contents: write
+  pull-requests: write
+jobs:
+  pr:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b "${{ inputs.branch }}"
+          sed -i 's/7.3.5/7.3.8/' apps/web/package.json
+          echo "# bump ${{ inputs.branch }}" >> pnpm-lock.yaml
+          git commit -am "bump vite"
+          git push origin "${{ inputs.branch }}"
+          DRAFT=""; [ "${{ inputs.draft }}" = "true" ] && DRAFT="--draft"
+          gh pr create --title "bump vite (${{ inputs.branch }})" --body test --base main $DRAFT
